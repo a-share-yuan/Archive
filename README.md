@@ -32,11 +32,11 @@
 |---|---|
 | ![档案库](docs/images/03-archive-library.png) | ![库位与档案盒](docs/images/04-shelf-and-box.png) |
 
-| 取证包工作台 | 报表中心 |
+| 取证包（移动利用端） | 报表中心 |
 |---|---|
-| ![取证包工作台](docs/images/05-evidence-package.png) | ![报表中心](docs/images/06-report-center.png) |
+| ![取证包](docs/images/05-evidence-package.png) | ![报表中心](docs/images/06-report-center.png) |
 
-![移动利用端](docs/images/07-mobile.png)
+![移动待办](docs/images/07-mobile.png)
 
 ## 核心能力
 
