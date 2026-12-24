@@ -3,7 +3,7 @@
     <div class="archive-page-head">
       <div>
         <h1 class="archive-page-title">档案工作台</h1>
-        <p class="archive-page-subtitle">从凭证追溯档案，从档案室掌握每一卷、每一盒与每一次流转。</p>
+        <p class="archive-page-subtitle">从凭证穿透到电子凭证治理，统一掌握纸电双轨下每一卷、每一盒与全生命周期流转。</p>
       </div>
       <div v-if="canViewArchives" class="archive-page-actions">
         <el-button :loading="loading" @click="loadAll"><el-icon><Refresh /></el-icon>刷新</el-button>

@@ -11,21 +11,22 @@
     <div class="login-shell">
       <!-- 左：品牌与凭证穿透链路 -->
       <section class="brand-panel">
-        <span class="brand-badge"><span class="bd-dot"></span>电子会计档案 · 全链路可溯</span>
+        <span class="brand-badge"><span class="bd-dot"></span>电子会计档案 · 纸电双轨 · 全链路可溯</span>
 
         <h1 class="brand-title">会计档案管理系统</h1>
         <p class="brand-sub">ACCOUNTING ARCHIVE MANAGEMENT SYSTEM</p>
         <p class="brand-lead">
-          从财务报表出发，穿透到合并报表、会计凭证、原始凭证，一路直达电子档案。
-          审计与税务看电子凭证，需要原件时先查档案，再按库房、货架、排、列、层和盒号调阅 —— 电子件全程免扫描。
+          以凭证穿透为主线，从会计凭证直达原始凭证、电子案卷与实物货位，电子件在线预览、一键生成审计取证包。
+          覆盖电子凭证查重与票面入账比对、字段级变更留痕，贯通收集整理、四性检测、审批入柜、借阅利用、鉴定销毁全生命周期；
+          纸电双轨统一管理库位盒号，配套实物物流、盘点、长期保存、完整性巡检与附件回收站，按岗授权、全程留痕。
         </p>
 
-        <!-- 穿透链路可视化 -->
+        <!-- 穿透链路可视化（与凭证穿透页四层链路保持一致） -->
         <div class="trace-card">
           <div class="trace-head">
             <el-icon><Connection /></el-icon>
             <span>凭证穿透链路</span>
-            <em>一键追溯到底</em>
+            <em>四层贯通到底</em>
           </div>
           <ol class="trace-flow">
             <li
@@ -125,7 +126,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   Files, User, Lock, Key, ArrowRight, Connection, CircleCheck,
-  DataAnalysis, Document, Tickets, FolderOpened, Box, Loading, Warning,
+  Tickets, FolderOpened, Box, Loading, Warning,
 } from '@element-plus/icons-vue'
 import { safeInternalPath, store } from '../../api/http'
 import { login, getCaptcha, getOidcConfig } from '../../api/auth'
@@ -147,14 +148,15 @@ const captcha = reactive({ captchaId: '', image: '' })
 const form = reactive({ username: '', password: '', captchaId: '', captchaCode: '' })
 
 const chain = [
-  { label: '财务报表', desc: '报表数据起点', icon: DataAnalysis, visual: 'report' },
-  { label: '合并报表', desc: '集团合并口径', icon: Document, visual: 'document' },
   { label: '会计凭证', desc: '凭证主体 · 关联单据', icon: Tickets, visual: 'voucher' },
   { label: '原始凭证', desc: '业务附件 · 电子件', icon: Files, visual: 'paper' },
   { label: '电子档案', desc: '组卷归档 · 形成案卷', icon: FolderOpened, visual: 'archive' },
-  { label: '实物位置', desc: '档案盒 · 库房到盒号', icon: Box, visual: 'shelf' },
+  { label: '实物位置', desc: '库房货架 · 档案盒号', icon: Box, visual: 'shelf' },
 ]
-const features = ['电子件免扫描', '按需原件调阅', '四性检测合规', '批量打印归档']
+const features = [
+  '凭证穿透取证', '电子凭证治理', '纸电双轨管理', '全生命周期闭环',
+  '四性检测合规', '实物物流追踪', '附件回收站', '按岗授权留痕',
+]
 const loginDestination = computed(() => safeInternalPath(route.query.redirect)
   || (isMobileClient() ? '/m/todo' : '/dashboard'))
 
