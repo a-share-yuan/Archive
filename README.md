@@ -1,6 +1,6 @@
 # 电子会计档案管理系统
 
-面向会计凭证域的独立电子会计档案系统：以凭证为唯一查找入口，覆盖收集、整理、归档审批、入柜保管、调阅利用、鉴定销毁全生命周期，兼顾电子件与纸质载体件。
+以凭证为入口，覆盖会计档案收集、整理、归档、入柜、调阅、销毁全生命周期，电子件与纸质载体件统一管理。
 
 ![license](https://img.shields.io/badge/license-AGPL--3.0-blue) ![java](https://img.shields.io/badge/JDK-26-orange) ![spring-boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-green) ![vue](https://img.shields.io/badge/Vue-3-brightgreen)
 
@@ -16,6 +16,22 @@
 | `scripts` | 数据库与档案文件备份、恢复演练脚本 |
 | `tools` | 开放接口签名生成器与入站推送示例 |
 | `docs` | 系统介绍、功能说明书、使用手册、部署运维等配套文档 |
+
+## 界面一览
+
+| 凭证穿透 | 归档整理 |
+|---|---|
+| ![凭证穿透](docs/images/01-voucher-trace.png) | ![归档整理](docs/images/02-archive-sorting.png) |
+
+| 档案库 | 库位与档案盒 |
+|---|---|
+| ![档案库](docs/images/03-archive-library.png) | ![库位与档案盒](docs/images/04-shelf-and-box.png) |
+
+| 取证包工作台 | 报表中心 |
+|---|---|
+| ![取证包工作台](docs/images/05-evidence-package.png) | ![报表中心](docs/images/06-report-center.png) |
+
+![移动利用端](docs/images/07-mobile.png)
 
 ## 核心能力
 
