@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#409eff" />
+  <!-- 内联图标：浏览器总会请求 /favicon.ico，缺文件会在每个页面留一条 404 控制台错误 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23409eff'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white'%3EA%3C/text%3E%3C/svg%3E" />
+  <title>会计档案管理系统</title>
+  <!--
+    同步加载 prism 核心（必须在任何 <script type="module"> 之前）。
+
+    根因：@open-file-viewer 0.1.42 的 prism 语言包是 UMD 风格，在模块顶层直接
+    执行 `Prism.languages.extend(...) / insertBefore(...)`，假定全局 Prism 已存在且
+    是完整实现。Vite 6 把这些语言包拆进 viewer chunk 并加 modulepreload，执行时机
+    早于 prism 核心 chunk（懒加载），于是抛 `Prism is not defined`，中断 main.js
+    执行链，Vue 永远 mount 不到 #app —— 表现为整页白屏。
+
+    公共的 prism-core.js 用普通 script 同步加载，顶层 `var Prism` 挂到 window，
+    提供完整的 languages.extend / insertBefore / highlight 等 API。
+    这里先于 module 执行，语言包顶层初始化即可正常完成。
+  -->
+  <script src="/prism-core.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

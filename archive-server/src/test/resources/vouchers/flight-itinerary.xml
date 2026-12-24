@@ -1,0 +1,65 @@
+<xbrli:xbrl xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xbrl.org/2006/xbrldi http://www.xbrl.org/2006/xbrldi-2006.xsd" xmlns:link="http://www.xbrl.org/2003/linkbase" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:atr="http://xbrl.mof.gov.cn/taxonomy/2023-12-31/atr" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xbrli="http://www.xbrl.org/2003/instance">
+  <link:schemaRef xlink:type="simple" xlink:href="atr_issuer_entry_point_2023-12-31.xsd"/>
+  <xbrli:context id="c1">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://xbrl.mof.gov.cn">中国南方航空股份有限公司</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2021-07-28</xbrli:instant>
+    </xbrli:period>
+  </xbrli:context>
+  <xbrli:unit id="u1">
+    <xbrli:measure>iso4217:CNY</xbrli:measure>
+  </xbrli:unit>
+  <atr:PassengerName contextRef="c1">王某某</atr:PassengerName>
+  <atr:ValidIdNumber contextRef="c1">384932********1234</atr:ValidIdNumber>
+  <atr:Endorsement contextRef="c1">不得签转</atr:Endorsement>
+  <atr:NumberOfGpOrder contextRef="c1">GP112045678767</atr:NumberOfGpOrder>
+  <atr:DetailInformationOfAirTicketTuple>
+    <atr:DepartureStation contextRef="c1">合肥 HFE</atr:DepartureStation>
+    <atr:DestinationStation contextRef="c1">广州 CAN</atr:DestinationStation>
+    <atr:FlightSegment contextRef="c1">1</atr:FlightSegment>
+    <atr:Carrier contextRef="c1">南航</atr:Carrier>
+    <atr:Flight contextRef="c1">CZ8866</atr:Flight>
+    <atr:Class contextRef="c1">V</atr:Class>
+    <atr:CarrierDate contextRef="c1">2021-07-27</atr:CarrierDate>
+    <atr:DepartureTime contextRef="c1">18:30</atr:DepartureTime>
+    <atr:FareBasis contextRef="c1">Y50</atr:FareBasis>
+    <atr:EffectiveDate xsi:nil="true" contextRef="c1"/>
+    <atr:ExpirationDate xsi:nil="true" contextRef="c1"/>
+    <atr:FreeBaggageAllowance contextRef="c1">20K</atr:FreeBaggageAllowance>
+  </atr:DetailInformationOfAirTicketTuple>
+  <atr:DetailInformationOfAirTicketTuple>
+    <atr:DepartureStation contextRef="c1">广州 CAN</atr:DepartureStation>
+    <atr:DestinationStation contextRef="c1">北海 BHY</atr:DestinationStation>
+    <atr:FlightSegment contextRef="c1">2</atr:FlightSegment>
+    <atr:Carrier contextRef="c1">南航</atr:Carrier>
+    <atr:Flight contextRef="c1">CZ8866</atr:Flight>
+    <atr:Class contextRef="c1">V</atr:Class>
+    <atr:CarrierDate contextRef="c1">2021-07-27</atr:CarrierDate>
+    <atr:DepartureTime contextRef="c1">22:50</atr:DepartureTime>
+    <atr:FareBasis contextRef="c1">Y50</atr:FareBasis>
+    <atr:EffectiveDate xsi:nil="true" contextRef="c1"/>
+    <atr:ExpirationDate xsi:nil="true" contextRef="c1"/>
+    <atr:FreeBaggageAllowance contextRef="c1">20K</atr:FreeBaggageAllowance>
+  </atr:DetailInformationOfAirTicketTuple>
+  <atr:Fare decimals="2" contextRef="c1" unitRef="u1">477.06</atr:Fare>
+  <atr:FuelSurcharge decimals="2" contextRef="c1" unitRef="u1">45.87</atr:FuelSurcharge>
+  <atr:VatRate decimals="2" contextRef="c1" unitRef="u1">0.09</atr:VatRate>
+  <atr:VatTaxAmount decimals="2" contextRef="c1" unitRef="u1">47.07</atr:VatTaxAmount>
+  <atr:CivilAviationDevelopmentFund decimals="2" contextRef="c1" unitRef="u1">50.00</atr:CivilAviationDevelopmentFund>
+  <atr:OtherTaxes decimals="2" contextRef="c1" unitRef="u1">0.00</atr:OtherTaxes>
+  <atr:TotalAmount decimals="2" contextRef="c1" unitRef="u1">620.00</atr:TotalAmount>
+  <atr:ETicketNumber contextRef="c1">7841234567890</atr:ETicketNumber>
+  <atr:VerificationCode contextRef="c1">7890</atr:VerificationCode>
+  <atr:PromptInformation contextRef="c1">XXXX</atr:PromptInformation>
+  <atr:Insurance contextRef="c1">XXX</atr:Insurance>
+  <atr:AgentCode contextRef="c1">CAN001/08682256</atr:AgentCode>
+  <atr:IssueParty contextRef="c1">中国南方航空股份有限公司</atr:IssueParty>
+  <atr:IssueDate contextRef="c1">2021-07-28</atr:IssueDate>
+  <atr:IssuingStatus contextRef="c1">正常</atr:IssuingStatus>
+  <atr:MarkingOfDomesticOrInternational contextRef="c1">国内</atr:MarkingOfDomesticOrInternational>
+  <atr:NameOfPurchaser contextRef="c1">北京XXX公司</atr:NameOfPurchaser>
+  <atr:UnifiedSocialCreditCodeOfPurchaser contextRef="c1">9111000007311XXXX</atr:UnifiedSocialCreditCodeOfPurchaser>
+  <atr:ElectronicInvoiceAirTransportReceiptNumber contextRef="c1">12345678901234567891</atr:ElectronicInvoiceAirTransportReceiptNumber>
+</xbrli:xbrl>

@@ -1,0 +1,294 @@
+/*
+ * 深色主题对比度补丁
+ * 依据：2026-12-01 全站机械扫描（WCAG 2.1 AA，正文 4.5:1）
+ * 只处理深色主题下"浅色主题色值残留"造成的不可读，不改浅色主题。
+ * 选择器统一带 html.dark 前缀，权重高于组件 scoped 规则。
+ */
+
+/* ── 1. 表格：文字提纯 + 表头改主题深绿（原 #1a1a3e 紫色与页面不协调） ── */
+html.dark .el-table {
+  --el-table-text-color: #eef6f3;
+  --el-table-header-text-color: #d7e8e3;
+  --el-table-header-bg-color: #1e3b3e;
+}
+html.dark .el-table th.el-table__cell {
+  background-color: #1e3b3e !important;
+  color: #d7e8e3;
+}
+html.dark .el-table td.el-table__cell {
+  color: #eef6f3;
+}
+
+/* ── 2. 归档整理：流程条、批量条、状态提示 ── */
+html.dark .filing-flow li.is-current { color: #eef6f3; }
+html.dark .filing-flow li.is-current strong { color: #eef6f3; }
+html.dark .filing-flow li.is-current small { color: #a7bbb5; }
+html.dark .filing-flow li.is-done { color: #7cc4b2; }
+html.dark .filing-flow li.is-done small { color: #9eb0ae; }
+html.dark .batch-toolbar > span { color: #9eb0ae; }
+html.dark .batch-toolbar > span strong { color: #7cc4b2; }
+html.dark .filing-actionbar__status.is-ready { color: #7cc4b2; }
+html.dark .filing-shelf-card__text strong { color: #eef6f3; }
+html.dark .filing-shelf-card__text small { color: #9eb0ae; }
+
+/* ── 3. 借阅利用：指标卡状态底色 ── */
+html.dark .access-metrics article.is-pending { border-color: #5c4c34; background: #3a3226; }
+html.dark .access-metrics article.is-approved { border-color: #35604f; background: #233d33; }
+html.dark .access-metrics article.is-accessed { border-color: #34545f; background: #22363d; }
+html.dark .access-metrics article.is-pending strong { color: #e0b070; }
+html.dark .access-metrics article.is-approved strong,
+html.dark .access-metrics article.is-accessed strong { color: #7cc4b2; }
+html.dark .access-metrics article > span,
+html.dark .access-metrics article small { color: #a7bbb5; }
+
+/* ── 4. 鉴定销毁：指标卡状态底色 ── */
+html.dark .destroy-metrics article.is-pending { border-color: #5c4c34; background: #3a3226; }
+html.dark .destroy-metrics article.is-approved { border-color: #35604f; background: #233d33; }
+html.dark .destroy-metrics article.is-destroyed { border-color: #5f403a; background: #3a2b28; }
+html.dark .destroy-metrics article.is-pending strong { color: #e0b070; }
+html.dark .destroy-metrics article.is-approved strong { color: #7cc4b2; }
+html.dark .destroy-metrics article.is-destroyed strong { color: #d99285; }
+html.dark .destroy-metrics article > span,
+html.dark .destroy-metrics article small { color: #b6a79e; }
+
+/* ── 5. 我的待办与移动端页签 ── */
+html.dark .todo-summary__item { border-color: #33504f; background: #1e3639; }
+html.dark .todo-summary__item > span { color: #a7bbb5; }
+html.dark .todo-summary__item > small { color: #9eb0ae; }
+html.dark .todo-summary__item > strong { color: #7cc4b2; }
+html.dark .todo-summary__item.active { border-color: #4d7f74; background: #26464a; }
+html.dark .m-tabs { background: #16302f; }
+html.dark .m-tab { color: #9eb0ae; }
+html.dark .m-tab.router-link-active,
+html.dark .m-tab.is-active { color: #7cc4b2; }
+
+/* ── 6. 库位与档案盒：库房页签 ── */
+html.dark .shelf-area-tabs button { color: #9eb0ae; border-color: transparent; }
+html.dark .shelf-area-tabs button.is-active { color: #eef6f3; border-color: #4d7f74; background: #2e5f57; }
+html.dark .shelf-area-tabs button.is-active span { color: #eef6f3; }
+html.dark .shelf-scene-chip.is-muted { color: #9eb0ae; }
+
+/* ── 7. 档案工作台：统计条与区块标题 ── */
+html.dark .stats-bar__label { color: #a7bbb5; }
+html.dark .stats-bar__value { color: #e5efeb; }
+html.dark .stats-block h4 { color: #c9dad5; }
+html.dark .stats-expiry__hint { color: #a7bbb5; }
+html.dark .stats-trend-labels span { color: #a7bbb5; }
+html.dark .archive-status--info { color: #9eb0ae; }
+
+/* ── 8. 系统管理：页签文字 ── */
+html.dark .sys-tabs__label { color: #c9dad5; }
+html.dark .el-tabs__item.is-active .sys-tabs__label { color: #7cc4b2; }
+html.dark .user-metrics span,
+html.dark .user-login span,
+html.dark .log-event__network b,
+html.dark .menu-node__meta b { color: #9eb0ae; }
+
+/* ── 9. 标签：EP 深色下 success 底色解析成基色，文字看不清 ── */
+html.dark .el-tag--success {
+  border-color: rgba(103, 194, 58, .42) !important;
+  background-color: rgba(103, 194, 58, .16) !important;
+  color: #a8e08a !important;
+}
+html.dark .el-tag--danger {
+  border-color: rgba(245, 108, 108, .42) !important;
+  background-color: rgba(245, 108, 108, .16) !important;
+  color: #f3a9a9 !important;
+}
+html.dark .el-tag--warning {
+  border-color: rgba(230, 162, 60, .42) !important;
+  background-color: rgba(230, 162, 60, .16) !important;
+  color: #e7c07a !important;
+}
+
+/* ── 10. 生命周期：销毁阶段提示块 ── */
+html.dark .stage-state--danger { border-color: #5f403a; background: #3a2b28; }
+html.dark .stage-state--danger h3 { color: #eef6f3; }
+html.dark .stage-state--danger p { color: #d8c3bb; }
+html.dark .stage-state--danger .destroy-stamp { color: #d99285; }
+
+/* ── 11. 档案工作台：到期统计卡（浅底浅字，深色下并改深底） ── */
+html.dark .stats-expiry__item { border-color: #2f4a4c; background: #1b3336; }
+html.dark .stats-expiry__item strong { color: #e5efeb; }
+html.dark .stats-expiry__item span { color: #a7bbb5; }
+html.dark .stats-expiry__item.is-danger { border-color: #5a3634; background: #382625; }
+html.dark .stats-expiry__item.is-danger strong { color: #e8938c; }
+html.dark .stats-expiry__item.is-warn { border-color: #5a4630; background: #362f22; }
+html.dark .stats-expiry__item.is-warn strong { color: #dfae6a; }
+html.dark .stats-expiry__item.is-muted strong { color: #b6c6c2; }
+html.dark .stats-expiry__hint { color: #a7bbb5; }
+
+/* ── 12. 借阅利用：办理时间线序号（白字在浅绿圆点上） ── */
+html.dark .access-timeline article.is-done > span { color: #0b201d; }
+
+/* ── 13. 销毁时间线序号（与借阅同款圆点） ── */
+html.dark .destroy-timeline article.is-done > span { color: #0b201d; }
+
+/* ── 14. 深底上的小字号细体易发灰：表格正文提一档字号与字重 ── */
+html.dark .el-table .cell {
+  font-size: 13px;
+  letter-spacing: .01em;
+}
+html.dark .el-table th.el-table__cell .cell {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ── 15. 报表中心 / 完整性巡检 / 长期保存 / 档案盘点 / 回单管理：白底卡片 + 深色文字 ── */
+html.dark .report-card,
+html.dark .integrity-tasks,
+html.dark .preservation-tasks,
+html.dark .inventory-tasks,
+html.dark .receipt-table {
+  background: var(--app-card-bg);
+  border-color: var(--app-border);
+}
+html.dark .report-records,
+html.dark .report-annual {
+  background: var(--app-card-bg);
+  border-color: var(--app-border);
+}
+html.dark .report-result {
+  background: rgba(255, 255, 255, .04);
+}
+html.dark .report-metrics article,
+html.dark .inventory-scan__stats article,
+html.dark .receipt-detail__meta {
+  background: rgba(255, 255, 255, .04);
+}
+html.dark .preservation-run {
+  background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-color: var(--app-border);
+}
+
+/* 页面标题区文字（eyebrow / h1 / p）统一适配深色 */
+html.dark .report-eyebrow,
+html.dark .integrity-eyebrow,
+html.dark .preservation-eyebrow,
+html.dark .inventory-eyebrow,
+html.dark .receipt-eyebrow {
+  color: #8fa5a0;
+}
+html.dark .report-head h1,
+html.dark .integrity-head h1,
+html.dark .preservation-head h1,
+html.dark .inventory-head h1,
+html.dark .receipt-head h1 {
+  color: var(--app-text);
+}
+html.dark .report-head p,
+html.dark .integrity-head p,
+html.dark .preservation-head p,
+html.dark .inventory-head p,
+html.dark .receipt-head p {
+  color: var(--app-text-secondary);
+}
+
+/* 区块标题与辅助文字 */
+html.dark .report-section-head span,
+html.dark .integrity-section-head span,
+html.dark .preservation-section-head span {
+  color: var(--app-text);
+}
+html.dark .report-section-head small,
+html.dark .integrity-section-head small,
+html.dark .preservation-section-head small {
+  color: #8fa5a0;
+}
+html.dark .report-card > header strong { color: var(--app-text); }
+html.dark .report-card > header small { color: #8fa5a0; }
+html.dark .report-result strong { color: var(--app-text); }
+html.dark .report-result span { color: var(--app-text-secondary); }
+html.dark .report-metrics span { color: #8fa5a0; }
+html.dark .report-metrics strong { color: var(--app-text); }
+html.dark .report-distributions h3 { color: var(--app-text); }
+
+/* 状态色在深色下提亮 */
+html.dark .is-pass { color: #5cb87a; }
+html.dark .is-fail { color: #e07070; }
+html.dark .is-warn { color: #d4a04a; }
+html.dark .is-danger { color: #e07070; }
+
+/* 盘点扫描区 */
+html.dark .inventory-scan__stats span { color: #8fa5a0; }
+html.dark .inventory-scan__stats strong { color: var(--app-text); }
+html.dark .inventory-scan__recent h3 { color: var(--app-text); }
+html.dark .inventory-scan__row { border-bottom-color: rgba(255, 255, 255, .06); }
+html.dark .inventory-scan__row small { color: #8fa5a0; }
+html.dark .inventory-estimate { color: var(--app-text); }
+html.dark .inventory-hint { color: #8fa5a0; }
+
+/* 回单详情 */
+html.dark .receipt-detail__meta span { color: #8fa5a0; }
+html.dark .receipt-detail__meta strong { color: var(--app-text); }
+html.dark .receipt-form__tools small { color: #8fa5a0; }
+
+/* 长期保存运行区 */
+html.dark .preservation-run__actions small { color: #8fa5a0; }
+
+/* ── 16. 电子发票台账：XML 预览区 + 详情列表 ── */
+html.dark .raw-xml {
+  background: rgba(255, 255, 255, .04);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+html.dark .detail-list dt { color: #8fa5a0; }
+html.dark .tab-hint { color: #8fa5a0; }
+
+/* ── 17. NotFound 页面内联灰色文字 ── */
+html.dark .el-card p[style*="color:#909399"],
+html.dark .el-card b {
+  color: var(--app-text-secondary);
+}
+
+/* ── 18. 系统管理页签容器背景（补充 SysAdmin.vue 内联样式的深色覆盖） ── */
+html.dark .sys-admin .sys-tabs > .el-tabs__header {
+  background: rgba(255, 255, 255, .06);
+}
+
+/* ── 19. 工作台统计条进度轨道 ── */
+html.dark .stats-bar__track {
+  background: rgba(255, 255, 255, .08);
+}
+
+/* ── 20. 我的待办：逾期行红色文字提亮 ── */
+html.dark .notice-row.overdue .notice-row__title strong { color: #e07070; }
+html.dark .todo-row.overdue .todo-row__main strong { color: #e07070; }
+
+/* ── 21. 凭证穿透：纸质单据/附件/实物盒等装饰色在深色下适配 ── */
+html.dark .attachment-paper__icon { background: rgba(255, 253, 247, .12); }
+html.dark .einvoice-card__message { background: rgba(163, 74, 61, .12); color: #e0a090; }
+html.dark .physical-box__lid { background: #5c4f3a; }
+html.dark .physical-box__label { background: #4a4232; color: #d4c8a8; }
+html.dark .physical-box__handle { background: #6b5a42; }
+
+/* ── 22. 归档规则：纸张堆叠装饰在深色下降低亮度 ── */
+html.dark .rule-paper-stack > i,
+html.dark .rule-preview-stack article {
+  filter: brightness(.7) saturate(.8);
+}
+html.dark .rule-empty-document i { background: rgba(244, 231, 201, .15); color: #c9a86c; }
+
+/* ── 23. 档案工作台：借阅已访问指标卡 + 销毁标记/印章 + 库位命中提示 + 归档预检图标 ── */
+html.dark .access-metrics article.is-accessed { border-color: #34545f; background: #1e363d; }
+html.dark .destroy-archive-list__mark { color: #c98a7e; background: rgba(142, 91, 82, .15); }
+html.dark .destroy-form-intro__seal { background: rgba(164, 81, 71, .15); color: #d4a090; }
+html.dark .appraisal-volume { background: rgba(255, 253, 248, .06); }
+html.dark .library-hit-note { background: rgba(14, 105, 99, .15); color: #6cc4b8; }
+html.dark .filing-preflight__icon { background: rgba(248, 233, 206, .12); color: #c9a86c; }
+
+/* ── 24. 生命周期看板：提交单/分拣单子元素文字 + 打印预览占位 ── */
+html.dark .submission-sheet__top { color: #a7bbb5; }
+html.dark .submission-sheet > p { color: #9eb0ae; }
+html.dark .submission-sheet__status span { color: #8fbfb2; background: rgba(15, 107, 102, .1); }
+html.dark .track-paper { background: rgba(255, 253, 245, .08); }
+html.dark .print-preview-placeholder { background: rgba(255, 253, 247, .06); }
+html.dark .print-preview-placeholder > div { background: rgba(232, 226, 213, .1); }
+
+/* ── 25. 货架管理：指标占用色 + 标签事实文字 ── */
+html.dark .shelf-metrics .is-occupied strong { color: #c9a86c; }
+
+/* ── 26. 凭证穿透：纸质单据装饰在深色下微降亮度（保持"纸张"视觉但降低刺眼感） ── */
+html.dark .voucher-paper { filter: brightness(.88) saturate(.9); }
+html.dark .voucher-summary__lead { border-bottom-color: rgba(255, 255, 255, .06); }
+html.dark .evidence-download-hint { color: #8fa5a0; }

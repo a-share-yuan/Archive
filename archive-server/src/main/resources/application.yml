@@ -1,0 +1,185 @@
+# =============================================================================
+# 会计档案管理系统 —— 独立档案系统配置
+# 与会计系统（FSSC）共用 JWT 密钥以实现单点登录：审计/税务人员登录一次，
+# 凭证穿透页无需二次登录。
+# =============================================================================
+server:
+  port: 8096
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: accounting-archive-server
+  datasource:
+    # 档案系统独立库（fssc_archive）。多数据源路由由框架层 datasource 包接管，
+    # 这里的 master 即档案库主库。
+    url: ${ARCHIVE_DB_URL:jdbc:mysql://127.0.0.1:3306/fssc_archive?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${ARCHIVE_DB_USERNAME:archive_app}
+    password: ${ARCHIVE_DB_PASSWORD:}
+    driver-class-name: ${ARCHIVE_DB_DRIVER:com.mysql.cj.jdbc.Driver}
+    hikari:
+      # 100 万卷压测实证：原 20 连接被列表 filesort 慢查询占满后，高并发下大量请求
+      # 报 Failed to obtain JDBC Connection。配合 V2.9.3 索引消除慢查询，同时把池容量
+      # 提到 50（数据库 max_connections=500，余量充足；单实例多租户共享此池）。
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 30000
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 64MB
+      max-request-size: 64MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: delFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# ── 框架层（fssc.* 前缀）──
+fssc:
+  db:
+    type: ${ARCHIVE_DB_TYPE:mysql}
+  datasource:
+    # 档案库路由键。独立档案系统只有档案域一个库，document 与 master 指向同一池。
+    document:
+      enabled: false
+  security:
+    openapi-public: true
+
+# ── 档案系统自身配置 ──
+archive:
+  # legacy=仅旧算法；dual=新写入国密并同时验旧算法；sm=仅国密
+  crypto:
+    mode: ${ARCHIVE_CRYPTO_MODE:legacy}
+  local-files:
+    # 手动录入电子档案的存储根目录；只保存生成的文件名，不暴露服务器绝对路径
+    dir: ${ARCHIVE_FILE_DIR:./data/archive-files}
+  # 站内信外部推送（企业微信/钉钉/通用 Webhook），默认关闭；未启用只落站内信
+  notify:
+    webhook:
+      enabled: ${ARCHIVE_NOTIFY_WEBHOOK_ENABLED:false}
+      url: ${ARCHIVE_NOTIFY_WEBHOOK_URL:}
+      type: ${ARCHIVE_NOTIFY_WEBHOOK_TYPE:generic}
+      timeout-seconds: ${ARCHIVE_NOTIFY_WEBHOOK_TIMEOUT:5}
+  # 对象存储 SPI：local=本机目录（默认），s3=MinIO/OSS(S3兼容)/AWS S3
+  storage:
+    provider: ${ARCHIVE_STORAGE_PROVIDER:local}
+    s3:
+      endpoint: ${ARCHIVE_S3_ENDPOINT:}
+      bucket: ${ARCHIVE_S3_BUCKET:}
+      region: ${ARCHIVE_S3_REGION:us-east-1}
+      access-key: ${ARCHIVE_S3_ACCESS_KEY:}
+      secret-key: ${ARCHIVE_S3_SECRET_KEY:}
+      path-style: ${ARCHIVE_S3_PATH_STYLE:true}
+  jwt:
+    # 生产必须由环境变量 ARCHIVE_JWT_SECRET 注入，且与会计系统一致
+    secret: ${ARCHIVE_JWT_SECRET:}
+    expire-seconds: 7200
+    allow-default-secret: false
+    verify-signature: true
+    # dual/sm 模式使用 SM2 JWT；PEM 内容由环境变量注入，不写入配置文件
+    sm2-private-key: ${ARCHIVE_JWT_SM2_PRIVATE_KEY:}
+    sm2-public-key: ${ARCHIVE_JWT_SM2_PUBLIC_KEY:}
+  auth:
+    local-login-enabled: ${ARCHIVE_LOCAL_LOGIN_ENABLED:true}
+  audit:
+    hmac-secret: ${ARCHIVE_AUDIT_HMAC_SECRET:}
+  borrow-remind:
+    enabled: ${ARCHIVE_BORROW_REMIND_ENABLED:true}
+    ahead-days: ${ARCHIVE_BORROW_REMIND_AHEAD_DAYS:3}
+    cron: ${ARCHIVE_BORROW_REMIND_CRON:0 0 9 * * ?}
+  # 归档审批模式（ar_archive_approval）：
+  #   LOCAL＝只在本机审批，不向会计系统发起 FM_ARCHIVE（现场无审批系统时用这个）；
+  #   FSSC ＝只认会计系统流程回调，本机签署端点拒绝；
+  #   BOTH ＝本机与外部并行，谁先定论谁生效，后到一方按重复回调忽略（默认）。
+  approval:
+    mode: ${ARCHIVE_APPROVAL_MODE:BOTH}
+  scheduled-archive:
+    # 定时自动归档（BillArchiveService.scheduledArchive）：默认每天 02:00；
+    # 测试环境可用 ARCHIVE_SCHEDULED_ARCHIVE_CRON 临时提速，验证完须恢复默认。
+    cron: ${ARCHIVE_SCHEDULED_ARCHIVE_CRON:0 0 2 * * ?}
+  # OIDC 统一登录：默认关闭；启用时端点、密钥与回调地址必须全部显式配置
+  oidc:
+    enabled: ${ARCHIVE_OIDC_ENABLED:false}
+    issuer: ${ARCHIVE_OIDC_ISSUER:}
+    client-id: ${ARCHIVE_OIDC_CLIENT_ID:}
+    client-secret: ${ARCHIVE_OIDC_CLIENT_SECRET:}
+    authorization-endpoint: ${ARCHIVE_OIDC_AUTHORIZATION_ENDPOINT:}
+    token-endpoint: ${ARCHIVE_OIDC_TOKEN_ENDPOINT:}
+    jwks-uri: ${ARCHIVE_OIDC_JWKS_URI:}
+    redirect-uri: ${ARCHIVE_OIDC_REDIRECT_URI:}
+    frontend-base-url: ${ARCHIVE_OIDC_FRONTEND_BASE_URL:http://127.0.0.1:8097}
+    scopes: ${ARCHIVE_OIDC_SCOPES:openid profile email}
+    username-claim: ${ARCHIVE_OIDC_USERNAME_CLAIM:preferred_username}
+    tenant-id-claim: ${ARCHIVE_OIDC_TENANT_CLAIM:tenant_id}
+    allow-insecure-http: ${ARCHIVE_OIDC_ALLOW_INSECURE_HTTP:false}
+    secure-cookies: ${ARCHIVE_OIDC_SECURE_COOKIES:true}
+    login-ttl-seconds: ${ARCHIVE_OIDC_LOGIN_TTL_SECONDS:300}
+    connect-timeout-seconds: ${ARCHIVE_OIDC_CONNECT_TIMEOUT:5}
+    read-timeout-seconds: ${ARCHIVE_OIDC_READ_TIMEOUT:10}
+  # 会计系统集成模式：http（生产，走会计系统 REST）| stub（单机/演示，取数降级）
+  integration:
+    mode: ${ARCHIVE_INTEGRATION_MODE:http}
+    base-url: ${ARCHIVE_INTEGRATION_BASE_URL:http://127.0.0.1:8089}
+    # 桥接共享密钥（生产必须由环境变量 ARCHIVE_BRIDGE_SECRET 注入），
+    # 必须与会计系统侧 fssc.archive-bridge.secret（FSSC_ARCHIVE_BRIDGE_SECRET）完全一致。
+    # 密钥为空时 http 模式一律拒绝发出无签名请求（fail-closed），不会静默裸奔。
+    secret: ${ARCHIVE_BRIDGE_SECRET:}
+    # 桥接自检端点（GET /api/health/bridge）使用的租户 ID。
+    probe-tenant-id: ${ARCHIVE_BRIDGE_PROBE_TENANT_ID:1}
+  # 外部系统按凭证号调用档案（开放 API，HMAC 签名鉴权）
+  open-api:
+    # 共享密钥：必须由环境变量 ARCHIVE_OPEN_API_SECRET 注入（>= 32 字节）；
+    # 未配置时 /api/open/** 全部 fail-closed（503），不会裸奔。
+    secret: ${ARCHIVE_OPEN_API_SECRET:}
+    timestamp-tolerance-seconds: 300
+    # view 端点跳转的前端地址（部署在 3.8 时为 8097）
+    frontend-base-url: ${ARCHIVE_FRONTEND_BASE_URL:http://127.0.0.1:8097}
+  # 实物卷 Code128 与签名二维码
+  scan:
+    frontend-base-url: ${ARCHIVE_FRONTEND_BASE_URL:http://127.0.0.1:8097}
+    expire-days: ${ARCHIVE_SCAN_EXPIRE_DAYS:365}
+  # 盒号/货架号编码规则：占位符 {area}/{row}/{col}/{layer}/{year}/{seq}，{x:N} 表示补零到 N 位
+  layout:
+    shelf-code-format: "${ARCHIVE_SHELF_CODE_FORMAT:{area}-{row:2}-{col:2}-{layer:2}}"
+    box-code-format: "${ARCHIVE_BOX_CODE_FORMAT:BX-{year}-{seq:3}}"
+  # 取证包产物目录
+  evidence:
+    dir: ${ARCHIVE_EVIDENCE_DIR:./data/evidence}
+  # RFC 3161 时间戳与 PDF/OFD 电子签名验签
+  trust:
+    enabled: ${ARCHIVE_TRUST_ENABLED:true}
+    tsa-url: ${ARCHIVE_TRUST_TSA_URL:}
+    tsa-username: ${ARCHIVE_TRUST_TSA_USERNAME:}
+    tsa-password: ${ARCHIVE_TRUST_TSA_PASSWORD:}
+    trusted-ca-cert: ${ARCHIVE_TRUST_CA_CERT:}
+    connect-timeout-seconds: ${ARCHIVE_TRUST_CONNECT_TIMEOUT:3}
+    read-timeout-seconds: ${ARCHIVE_TRUST_READ_TIMEOUT:5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.fssc.archive: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

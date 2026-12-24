@@ -1,0 +1,8 @@
+# 仅用于本地测试，禁止用于生产部署。
+archive:
+  jwt:
+    secret: local-test-only-jwt-secret-not-for-production
+    allow-default-secret: true
+    verify-signature: false
+  integration:
+    mode: stub

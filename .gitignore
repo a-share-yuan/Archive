@@ -1,0 +1,58 @@
+# ---- 构建产物 ----
+target/
+**/target/
+*.class
+*.jar
+dist/
+dist*/
+build/
+out/
+node_modules/
+__pycache__/
+*.pyc
+
+# ---- 运行时数据（含用户上传附件，绝不入库）----
+**/data/
+**/upload/
+/logs/
+**/logs/
+*.log
+*.out
+.run/
+
+# ---- 数据库导出/备份（含真实业务数据，禁止提交）----
+*.dump
+*_full_*.sql
+*_rollback_*.jar
+backup/
+_backup*/
+!sql/V*.sql
+!sql/信创/*.sql
+
+# ---- 本地配置与凭据 ----
+.env
+.env.*
+!.env.example
+application-local.yml
+application-*.local.yml
+*.p12
+*.jks
+
+# ---- 编辑器/OS ----
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.factorypath
+.settings/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 临时与施工产物 ----
+.tmp*
+_tmp*
+temp_*
+*.tmp
+~$*
