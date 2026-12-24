@@ -8,7 +8,7 @@
 
 ![license](https://img.shields.io/badge/license-AGPL--3.0-blue) ![java](https://img.shields.io/badge/JDK-26-orange) ![spring-boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-green) ![vue](https://img.shields.io/badge/Vue-3-brightgreen)
 
-本仓库只发布源码、建库脚本与运维脚本，不发布可执行包、密钥真值、构建产物与业务数据。端口与依赖版本以 `archive-server/pom.xml`、`archive-server/src/main/resources/application.yml`、`archive-web/package.json` 为准。
+本仓库只发布源码、建库脚本与运维脚本，不发布可执行包、密钥真值、构建产物与业务单据数据。端口与依赖版本以 `archive-server/pom.xml`、`archive-server/src/main/resources/application.yml`、`archive-web/package.json` 为准。
 
 ## 目录构成
 
@@ -16,6 +16,7 @@
 |---|---|
 | `archive-server` | 后端服务：Spring Boot 4.1.0 / JDK 26 / MyBatis-Plus 3.5.15，端口 8096 |
 | `archive-web` | 前端工程：Vue 3 / Vite 6 / Element Plus，开发端口由 `vite.config.js` 指定 |
+| `db` | MySQL 8 按表 dump（`db/Dump20261224/`，61 支，含表结构与主数据种子），用于空库初始化 |
 | `sql` | MySQL 全量建库与增量脚本 1 支（`V1.0.0_archive_full.sql`）；`sql/信创` 为达梦 DM8、人大金仓 KingbaseES 全量脚本各 1 支 |
 | `scripts` | 数据库与档案文件备份、恢复演练脚本 |
 | `tools` | 开放接口签名生成器与入站推送示例 |
@@ -66,29 +67,19 @@
 | Node.js | 22（前端工程构建与开发托管） |
 | Maven | 3.9+（后端构建） |
 
-### 1. 建库
+### 1. 建库（从 db 目录 dump 导入）
 
-按版本号升序执行 MySQL 脚本，脚本内带存在性判断，可重复执行：
-
-```bash
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS fssc_archive DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_general_ci"
-mysql -u root -p --default-character-set=utf8mb4 fssc_archive < sql/V1.0.0_archive_full.sql
-```
-
-信创目标库不执行上述 MySQL 脚本，改执行 `sql/信创/V1.9.8_DM8_archive_full.sql` 或 `sql/信创/V1.9.8_KingbaseES_archive_full.sql`，并设置 `ARCHIVE_DB_TYPE=dm` 或 `kingbase`。
-
-每个方言的全量脚本已按版本号升序合并，内部以 `-- >>> BEGIN SOURCE: <原脚本名>` 标记分段，可追溯各版本增量。首个管理员账号需手工插入，种子脚本不含任何账号与口令散列：
+`db/Dump20261224/` 存放按表导出的 MySQL 8 dump（61 支，对应 61 张表），包含完整表结构与主数据种子（角色、菜单、权限点、安全配置、档号规则、元数据模板、归档规则、基线库位，以及内置 `admin` 与演示角色账号）。每支文件自带 `CREATE DATABASE IF NOT EXISTS`、`USE`、`DROP TABLE IF EXISTS` 与 `CREATE TABLE`，顺序导入即可完成初始化：
 
 ```bash
-htpasswd -bnBC 10 "" "<初始口令>"
+for f in db/Dump20261224/*.sql; do
+  mysql -u root -p --default-character-set=utf8mb4 < "$f"
+done
 ```
 
-```sql
-INSERT INTO sys_user (username, password_hash, real_name, status, tenant_id, data_scope, pwd_updated_time)
-VALUES ('admin', '<BCrypt散列>', '系统管理员', 'ACTIVE', 1, 1, CURRENT_TIMESTAMP);
-INSERT INTO sys_user_role (username, role_code) VALUES ('admin', 'ADMIN');
-INSERT INTO sys_admin_group_member (group_code, username) VALUES ('SYS_ADMIN', 'admin');
-```
+导入会重建目标库中的同名表，仅用于空库或测试环境初始化；已有生产数据请先备份再执行。dump 仅含 BCrypt 口令散列、不含明文口令，内置 `admin` 及 `arc_test_*` 演示账号仅供本地试用，首次登录后须立即修改口令，上线前清理演示账号。
+
+信创目标库不执行上述 MySQL dump，改执行 `sql/信创/V1.9.8_DM8_archive_full.sql` 或 `sql/信创/V1.9.8_KingbaseES_archive_full.sql`，并设置 `ARCHIVE_DB_TYPE=dm` 或 `kingbase`。MySQL 增量全量脚本 `sql/V1.0.0_archive_full.sql` 保留用于结构升级与审计链触发器参考（dump 不含触发器与存储过程）。
 
 ### 2. 配置密钥与数据库
 
