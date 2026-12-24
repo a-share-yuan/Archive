@@ -1,6 +1,10 @@
 # 电子会计档案管理系统
 
-以凭证为入口，覆盖会计档案收集、整理、归档、入柜、调阅、销毁全生命周期，电子件与纸质载体件统一管理。
+电子会计档案系统围绕会计档案「收、管、存、用、销」全链条：支持手动录入建卷、编页与附件上传，以及凭证治理、三单匹配和归档整理，按生命周期从提交、整理、归档走到上架入柜。
+
+在库阶段提供档案库检索、借阅利用、调阅取证与鉴定销毁，并配套库位与档案盒管理（换盒、出盒、封盒、拆封、移库）、盘点、物流和接收清单等实物治理。
+
+合规侧覆盖密级管理、长期保存检查、完整性巡检、移交/保管/销毁清册与年报，以及多租户、角色权限和操作审计，形成可追溯的闭环。
 
 ![license](https://img.shields.io/badge/license-AGPL--3.0-blue) ![java](https://img.shields.io/badge/JDK-26-orange) ![spring-boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-green) ![vue](https://img.shields.io/badge/Vue-3-brightgreen)
 
