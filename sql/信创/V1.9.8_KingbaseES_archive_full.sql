@@ -1,3 +1,13 @@
+-- =============================================================================
+-- 电子会计档案管理系统 —— 人大金仓 KingbaseES V8 全量建库与增量脚本（合并版）
+-- =============================================================================
+-- 本文件由 sql/ 下分版本脚本按版本号升序合并而成，可直接一次性执行。
+-- 每段以 "-- >>> BEGIN SOURCE: <原文件名>" 标记，便于追溯与逐段校验。
+-- 执行：在已创建并授权的 人大金仓 KingbaseES V8 schema 中一次性执行本文件。
+-- 注意：不含默认管理员账号或口令哈希，部署后须按受控流程创建首个管理员并授予 ADMIN 角色。
+-- =============================================================================
+
+-- >>> BEGIN SOURCE: V1.9.8_KingbaseES_archive_schema.sql
 -- 人大金仓 KingbaseES V8 新库初始化结构
 -- 在已创建并授权的目标 schema 中执行；本脚本不复制业务数据和口令哈希。
 -- update_time 由应用写入；目标库全文检索使用 LIKE CONCAT 回退，不建立 MySQL 全文索引。
@@ -1301,3 +1311,841 @@ FOR EACH ROW
 BEGIN
   RAISE_APPLICATION_ERROR(-20000, 'voucher change log is append-only');
 END;
+-- <<< END SOURCE: V1.9.8_KingbaseES_archive_schema.sql
+
+-- >>> BEGIN SOURCE: V1.9.8_KingbaseES_archive_seed.sql
+-- 人大金仓 KingbaseES V8 新库初始化种子
+-- 仅包含内置角色、菜单、权限、安全配置、归档规则与模板。
+-- 不包含默认管理员账号或任何口令哈希；部署后须按受控流程创建首个管理员并授予 ADMIN 角色。
+
+-- 来源 V1.0.0_archive_baseline.sql:272
+INSERT INTO ar_archive_rule
+  (tenant_id,biz_type,rule_name,retention_years,group_rule,numbering_rule,enabled,effective_from,remark,create_time)
+VALUES
+  (1,'BILL','原始凭证/报销单据',30,'PER_MONTH','DA-{YEAR}-{MONTH}-{SEQ}',1,NULL,
+   '《会计档案管理办法》原始凭证 30 年；按月组卷',CURRENT_TIMESTAMP),
+  (1,'VOUCHER','会计凭证',30,'PER_MONTH','PZ-{YEAR}-{MONTH}-{SEQ}',1,NULL,
+   '《会计档案管理办法》会计账簿 30 年',CURRENT_TIMESTAMP),
+  (1,'CONTRACT','合同',30,'PER_YEAR','HT-{YEAR}-{SEQ}',1,NULL,
+   '合同类档案参照 30 年',CURRENT_TIMESTAMP),
+  (1,'REPORT','财务报表',10,'PER_YEAR','BB-{YEAR}-{SEQ}',1,NULL,
+   '《会计档案管理办法》季度/半年度财务会计报告 10 年',CURRENT_TIMESTAMP),
+  (1,'ALL','通用兜底规则',10,'PER_YEAR','DA-{YEAR}-{SEQ}',1,NULL,
+   '未匹配业务类型时的兜底规则',CURRENT_TIMESTAMP);
+
+-- 来源 V1.1.0_lifecycle.sql:273
+INSERT INTO ar_archive_rule
+  (tenant_id,biz_type,rule_name,retention_years,group_rule,numbering_rule,enabled,effective_from,remark,create_time)
+SELECT 1, 'INVOICE', 'AP发票(含发货单)', 30, 'PER_MONTH', 'FP-{YEAR}-{MONTH}-{SEQ}', 1, NULL,
+       'PPT档案类型:AP发票（含以对方为准的发货单）；原始凭证30年', CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+  SELECT 1 FROM (SELECT * FROM ar_archive_rule) r
+  WHERE r.tenant_id = 1 AND r.biz_type = 'INVOICE'
+);
+
+-- 来源 V1.2.0_rbac.sql:185
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.min.length','10','口令最小长度' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.min.length');
+
+-- 来源 V1.2.0_rbac.sql:186
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.max.length','32','口令最大长度' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.max.length');
+
+-- 来源 V1.2.0_rbac.sql:187
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.complexity','true','是否要求大小写+数字+符号' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.complexity');
+
+-- 来源 V1.2.0_rbac.sql:188
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.history.count','5','历史N次不复用' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.history.count');
+
+-- 来源 V1.2.0_rbac.sql:189
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.expire.days','90','口令有效期天数' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.expire.days');
+
+-- 来源 V1.2.0_rbac.sql:190
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.remind.days','7','到期提前提醒天数' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.remind.days');
+
+-- 来源 V1.2.0_rbac.sql:191
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.lock.threshold','5','连续失败锁定阈值' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.lock.threshold');
+
+-- 来源 V1.2.0_rbac.sql:192
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'pwd.lock.minutes','30','锁定时长分钟' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='pwd.lock.minutes');
+
+-- 来源 V1.2.0_rbac.sql:193
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'auth.captcha.enabled','true','登录验证码开关' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='auth.captcha.enabled');
+
+-- 来源 V1.2.0_rbac.sql:194
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'session.max','3','同账号最大并发会话' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='session.max');
+
+-- 来源 V1.2.0_rbac.sql:195
+INSERT INTO sys_security_config (config_key, config_value, description) SELECT 'session.strategy','KICK_OLD','会话超限策略KICK_OLD/REJECT_NEW' WHERE NOT EXISTS (SELECT 1 FROM sys_security_config WHERE config_key='session.strategy');
+
+-- 来源 V1.2.0_rbac.sql:200
+INSERT INTO sys_role (role_code,role_name,description,status,builtin,role_type) SELECT 'ADMIN','系统管理员','内置管理员，全部权限','ACTIVE',1,'GENERIC' WHERE NOT EXISTS (SELECT 1 FROM sys_role WHERE role_code='ADMIN');
+
+-- 来源 V1.2.0_rbac.sql:201
+INSERT INTO sys_role (role_code,role_name,description,status,builtin,role_type) SELECT 'ARCHIVE_CLERK','档案管理员','归档/库位/借阅/销毁日常操作','ACTIVE',1,'BUSINESS' WHERE NOT EXISTS (SELECT 1 FROM sys_role WHERE role_code='ARCHIVE_CLERK');
+
+-- 来源 V1.2.0_rbac.sql:202
+INSERT INTO sys_role (role_code,role_name,description,status,builtin,role_type) SELECT 'ARCHIVE_AUDITOR','审计查询员','只读凭证穿透与取证包','ACTIVE',1,'BUSINESS' WHERE NOT EXISTS (SELECT 1 FROM sys_role WHERE role_code='ARCHIVE_AUDITOR');
+
+-- 来源 V1.2.0_rbac.sql:204
+INSERT INTO sys_admin_group (group_code,group_name,admin_level,description,builtin) SELECT 'SYS_ADMIN','系统管理员组','SYSTEM','系统最高管理组',1 WHERE NOT EXISTS (SELECT 1 FROM sys_admin_group WHERE group_code='SYS_ADMIN');
+
+-- 来源 V1.2.0_rbac.sql:209
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'voucherTrace','凭证穿透','ROOT','/voucher/trace','fa-search',10 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='voucherTrace');
+
+-- 来源 V1.2.0_rbac.sql:210
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'lifecycle','生命周期工作台','ROOT','/lifecycle','fa-tasks',20 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='lifecycle');
+
+-- 来源 V1.2.0_rbac.sql:211
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'archiveFiling','归档整理','ROOT','/archive/filing','fa-archive',30 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='archiveFiling');
+
+-- 来源 V1.2.0_rbac.sql:212
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'archiveLibrary','档案库','ROOT','/archive/library','fa-book',40 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='archiveLibrary');
+
+-- 来源 V1.2.0_rbac.sql:213
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'archiveAccess','借阅利用','ROOT','/archive/access','fa-exchange',50 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='archiveAccess');
+
+-- 来源 V1.2.0_rbac.sql:214
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'archiveDestroy','鉴定销毁','ROOT','/archive/destroy','fa-trash',60 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='archiveDestroy');
+
+-- 来源 V1.2.0_rbac.sql:215
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'shelf','库位与档案盒','ROOT','/shelf','fa-building-o',70 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='shelf');
+
+-- 来源 V1.2.0_rbac.sql:216
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'rule','归档规则','ROOT','/rule','fa-cog',80 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='rule');
+
+-- 来源 V1.2.0_rbac.sql:217
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'sysUser','用户管理','SYS','/sys/user','fa-users',90 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='sysUser');
+
+-- 来源 V1.2.0_rbac.sql:218
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'sysRole','角色管理','SYS','/sys/role','fa-user-secret',100 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='sysRole');
+
+-- 来源 V1.2.0_rbac.sql:219
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'sysMenu','菜单管理','SYS','/sys/menu','fa-bars',110 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='sysMenu');
+
+-- 来源 V1.2.0_rbac.sql:220
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'sysPermission','权限点管理','SYS','/sys/permission','fa-key',120 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='sysPermission');
+
+-- 来源 V1.2.0_rbac.sql:221
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'sysLoginLog','登录日志','SYS','/sys/login-log','fa-history',130 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='sysLoginLog');
+
+-- 来源 V1.2.0_rbac.sql:222
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'SYS','系统管理','ROOT','/sys','fa-cogs',900 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='SYS');
+
+-- 来源 V1.2.0_rbac.sql:227
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archive:list','档案查看','API',10,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archive:list');
+
+-- 来源 V1.2.0_rbac.sql:228
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archive:create','档案归档/编辑','API',20,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archive:create');
+
+-- 来源 V1.2.0_rbac.sql:229
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archive:archive','档案正式归档','API',30,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archive:archive');
+
+-- 来源 V1.2.0_rbac.sql:230
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archive:destroy','档案销毁','API',40,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archive:destroy');
+
+-- 来源 V1.2.0_rbac.sql:231
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archiveaccess:list','借阅查看','API',50,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archiveaccess:list');
+
+-- 来源 V1.2.0_rbac.sql:232
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archiveaccess:request','借阅申请','API',60,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archiveaccess:request');
+
+-- 来源 V1.2.0_rbac.sql:233
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archiveaccess:approve','借阅审批','API',70,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archiveaccess:approve');
+
+-- 来源 V1.2.0_rbac.sql:234
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'compliance:archivedestroy:list','销毁鉴定查看','API',80,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='compliance:archivedestroy:list');
+
+-- 来源 V1.2.0_rbac.sql:235
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:user:list','用户管理','API',200,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:user:list');
+
+-- 来源 V1.2.0_rbac.sql:236
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:role:list','角色管理','API',210,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:role:list');
+
+-- 来源 V1.2.0_rbac.sql:237
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:menu:list','菜单管理','API',220,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:menu:list');
+
+-- 来源 V1.2.0_rbac.sql:238
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:permission:list','权限点管理','API',230,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:permission:list');
+
+-- 来源 V1.2.0_rbac.sql:239
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:loginlog:list','登录日志查询','API',240,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:loginlog:list');
+
+-- 来源 V1.2.0_rbac.sql:252
+INSERT INTO sys_role_menu (role_code,menu_code) SELECT 'ADMIN',menu_code FROM sys_menu WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code='ADMIN' AND menu_code=sys_menu.menu_code);
+
+-- 来源 V1.2.0_rbac.sql:255
+INSERT INTO sys_role_menu (role_code,menu_code) SELECT 'ARCHIVE_CLERK',m.menu_code FROM sys_menu m WHERE m.menu_code IN ('voucherTrace','lifecycle','archiveFiling','archiveLibrary','archiveAccess','archiveDestroy','shelf','rule') AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_code='ARCHIVE_CLERK' AND rm.menu_code=m.menu_code);
+
+-- 来源 V1.2.0_rbac.sql:256
+INSERT INTO sys_role_permission (role_code,perm_code) SELECT 'ARCHIVE_CLERK',p.perm_code FROM sys_permission p WHERE p.perm_code LIKE 'compliance:%' AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_code='ARCHIVE_CLERK' AND rp.perm_code=p.perm_code);
+
+-- 来源 V1.2.0_rbac.sql:259
+INSERT INTO sys_role_menu (role_code,menu_code) SELECT 'ARCHIVE_AUDITOR',m.menu_code FROM sys_menu m WHERE m.menu_code IN ('voucherTrace','archiveLibrary') AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_code='ARCHIVE_AUDITOR' AND rm.menu_code=m.menu_code);
+
+-- 来源 V1.2.0_rbac.sql:260
+INSERT INTO sys_role_permission (role_code,perm_code) SELECT 'ARCHIVE_AUDITOR',p.perm_code FROM sys_permission p WHERE p.perm_code IN ('compliance:archive:list','compliance:archiveaccess:list','compliance:archivedestroy:list') AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_code='ARCHIVE_AUDITOR' AND rp.perm_code=p.perm_code);
+
+-- 来源 V1.9.3_metadata_archive_no.sql:97
+INSERT INTO ar_metadata_template
+    (tenant_id, template_code, template_name, biz_type, fields_json, enabled)
+VALUES
+    (1, 'VOUCHER_BASIC', '会计凭证基础元数据', 'VOUCHER', '[{"code":"voucherNo","label":"凭证号","type":"text","required":true},{"code":"voucherDate","label":"凭证日期","type":"date","required":false},{"code":"amount","label":"金额","type":"number","required":false},{"code":"counterparty","label":"对方单位","type":"text","required":false},{"code":"invoiceNo","label":"发票号","type":"text","required":false}]', 1),
+    (1, 'LEDGER_BASIC', '会计账簿基础元数据', 'LEDGER', '[{"code":"accountYear","label":"会计年度","type":"text","required":true},{"code":"accountPeriod","label":"会计期间","type":"text","required":false},{"code":"bookName","label":"账簿名称","type":"text","required":false}]', 1);
+
+-- 来源 V1.9.3_metadata_archive_no.sql:103
+INSERT INTO ar_archive_no_rule
+    (tenant_id, rule_code, rule_name, biz_type, template, fond_no, catalog_no, enabled, priority)
+VALUES
+    (1, 'DEFAULT', '默认档号规则', NULL, '{FOND}-{CATALOG}-{YEAR}-{RETENTION}-{VOLUME}-{ITEM}', '00', '01', 1, 0);
+
+-- 来源 V1.9.6_archive_security_audit.sql:32
+INSERT INTO sys_role (role_code,role_name,description,status,builtin,role_type)
+SELECT 'SECURITY_OFFICER','安全保密员','账号安全策略与口令重置，不得兼任系统管理员或安全审计员','ACTIVE',1,'GENERIC'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role WHERE role_code='SECURITY_OFFICER');
+
+-- 来源 V1.9.6_archive_security_audit.sql:35
+INSERT INTO sys_role (role_code,role_name,description,status,builtin,role_type)
+SELECT 'SECURITY_AUDITOR','安全审计员','只读查询并验证操作审计哈希链，不得兼任其他安全角色','ACTIVE',1,'GENERIC'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role WHERE role_code='SECURITY_AUDITOR');
+
+-- 来源 V1.9.6_archive_security_audit.sql:39
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:security:manage','安全保密管理','API',250,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:security:manage');
+
+-- 来源 V1.9.6_archive_security_audit.sql:40
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:audit:list','操作审计查询','API',260,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:audit:list');
+
+-- 来源 V1.9.6_archive_security_audit.sql:41
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin) SELECT 'sys:audit:verify','审计链完整性验证','API',270,1 WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:audit:verify');
+
+-- 来源 V1.9.6_archive_security_audit.sql:43
+INSERT INTO sys_menu (menu_code,menu_name,parent_code,path,icon,sort_no) SELECT 'securityAudit','操作审计','ROOT','/security/audit','fa-shield',850 WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code='securityAudit');
+
+-- 来源 V1.9.6_archive_security_audit.sql:45
+INSERT INTO sys_role_menu (role_code,menu_code) SELECT 'SECURITY_OFFICER',m.menu_code FROM sys_menu m WHERE m.menu_code IN ('SYS','sysUser','sysLoginLog') AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_code='SECURITY_OFFICER' AND rm.menu_code=m.menu_code);
+
+-- 来源 V1.9.6_archive_security_audit.sql:46
+INSERT INTO sys_role_permission (role_code,perm_code) SELECT 'SECURITY_OFFICER',p.perm_code FROM sys_permission p WHERE p.perm_code IN ('sys:user:list','sys:role:list','sys:loginlog:list','sys:security:manage') AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_code='SECURITY_OFFICER' AND rp.perm_code=p.perm_code);
+
+-- 来源 V1.9.6_archive_security_audit.sql:47
+INSERT INTO sys_role_menu (role_code,menu_code) SELECT 'SECURITY_AUDITOR','securityAudit' WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code='SECURITY_AUDITOR' AND menu_code='securityAudit');
+
+-- 来源 V1.9.6_archive_security_audit.sql:48
+INSERT INTO sys_role_permission (role_code,perm_code) SELECT 'SECURITY_AUDITOR',p.perm_code FROM sys_permission p WHERE p.perm_code IN ('sys:audit:list','sys:audit:verify') AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_code='SECURITY_AUDITOR' AND rp.perm_code=p.perm_code);
+
+-- 确保 ADMIN 覆盖后续版本新增的全部菜单。
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ADMIN', menu_code FROM sys_menu
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ADMIN' AND menu_code = sys_menu.menu_code);
+-- <<< END SOURCE: V1.9.8_KingbaseES_archive_seed.sql
+
+-- >>> BEGIN SOURCE: V2.1.0_KingbaseES_reports_once.sql
+-- 第二轮 · R02 报表与清册（KingbaseES 一次性脚本）
+CREATE TABLE ar_report_file (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  report_type varchar(32) NOT NULL,
+  report_no varchar(64) NOT NULL,
+  title varchar(200) NOT NULL,
+  params_json text DEFAULT NULL,
+  row_count int DEFAULT 0 NOT NULL,
+  file_name varchar(255) DEFAULT NULL,
+  file_path varchar(500) DEFAULT NULL,
+  file_hash varchar(128) DEFAULT NULL,
+  format varchar(16) DEFAULT 'CSV' NOT NULL,
+  generated_by BIGINT DEFAULT NULL,
+  generated_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id)
+);
+-- <<< END SOURCE: V2.1.0_KingbaseES_reports_once.sql
+
+-- >>> BEGIN SOURCE: V2.2.0_KingbaseES_box_operations_once.sql
+-- 第二轮 · R03 盒位操作（KingbaseES 一次性脚本）
+CREATE TABLE ar_box_operation (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  box_id BIGINT NOT NULL,
+  box_no varchar(64) DEFAULT NULL,
+  action varchar(16) NOT NULL,
+  from_shelf_id BIGINT DEFAULT NULL,
+  from_shelf_code varchar(64) DEFAULT NULL,
+  to_shelf_id BIGINT DEFAULT NULL,
+  to_shelf_code varchar(64) DEFAULT NULL,
+  reason varchar(500) DEFAULT NULL,
+  operator_id BIGINT DEFAULT NULL,
+  acted_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id)
+);
+-- <<< END SOURCE: V2.2.0_KingbaseES_box_operations_once.sql
+
+-- >>> BEGIN SOURCE: V2.3.0_KingbaseES_inventory_once.sql
+-- 第二轮 · R04 档案盘点（KingbaseES 一次性脚本）
+CREATE TABLE ar_inventory_task (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  task_no varchar(64) NOT NULL,
+  scope_type varchar(16) NOT NULL,
+  scope_id BIGINT NOT NULL,
+  scope_name varchar(200) DEFAULT NULL,
+  status varchar(16) DEFAULT 'RUNNING' NOT NULL,
+  expected_count int DEFAULT 0 NOT NULL,
+  scanned_count int DEFAULT 0 NOT NULL,
+  present_count int DEFAULT 0 NOT NULL,
+  misplaced_count int DEFAULT 0 NOT NULL,
+  missing_count int DEFAULT 0 NOT NULL,
+  extra_count int DEFAULT 0 NOT NULL,
+  started_by BIGINT DEFAULT NULL,
+  started_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  finished_at timestamp DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE ar_inventory_item (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  task_id BIGINT NOT NULL,
+  archive_id BIGINT DEFAULT NULL,
+  archive_no varchar(64) DEFAULT NULL,
+  title varchar(255) DEFAULT NULL,
+  expected_box_id BIGINT DEFAULT NULL,
+  expected_box_no varchar(64) DEFAULT NULL,
+  expected_shelf_code varchar(64) DEFAULT NULL,
+  actual_shelf_code varchar(64) DEFAULT NULL,
+  result varchar(16) NOT NULL,
+  scanned_at timestamp DEFAULT NULL,
+  operator_id BIGINT DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+-- <<< END SOURCE: V2.3.0_KingbaseES_inventory_once.sql
+
+-- >>> BEGIN SOURCE: V2.4.0_KingbaseES_security_levels_once.sql
+-- =============================================================================
+-- 第二轮功能完善 · R05 密级管理（KingbaseES 一次性脚本）
+-- =============================================================================
+
+ALTER TABLE op_archive ADD COLUMN security_level varchar(16) DEFAULT 'INTERNAL' NOT NULL;
+ALTER TABLE sys_user ADD COLUMN security_level varchar(16) DEFAULT 'INTERNAL' NOT NULL;
+
+CREATE TABLE ar_security_level_change (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  archive_id BIGINT NOT NULL,
+  from_level varchar(16) DEFAULT NULL,
+  to_level varchar(16) NOT NULL,
+  reason varchar(500) NOT NULL,
+  operator_id BIGINT DEFAULT NULL,
+  created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+);
+
+CREATE INDEX idx_slc_tenant_archive ON ar_security_level_change (tenant_id, archive_id);
+CREATE INDEX idx_slc_tenant_time ON ar_security_level_change (tenant_id, created_at);
+-- <<< END SOURCE: V2.4.0_KingbaseES_security_levels_once.sql
+
+-- >>> BEGIN SOURCE: V2.5.0_KingbaseES_preservation_integrity_once.sql
+-- =============================================================================
+-- 第二轮功能完善 · R06 长期保存与完整性巡检（KingbaseES 一次性脚本）
+-- =============================================================================
+
+ALTER TABLE op_archive ADD COLUMN preservation_status varchar(16) DEFAULT 'NONE' NOT NULL;
+ALTER TABLE op_archive ADD COLUMN last_integrity_at timestamp DEFAULT NULL;
+
+CREATE TABLE ar_preservation_task (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  task_no varchar(64) NOT NULL,
+  scope_year int DEFAULT NULL,
+  status varchar(16) DEFAULT 'RUNNING' NOT NULL,
+  total_count int DEFAULT 0 NOT NULL,
+  passed_count int DEFAULT 0 NOT NULL,
+  failed_count int DEFAULT 0 NOT NULL,
+  started_by BIGINT DEFAULT NULL,
+  started_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  finished_at timestamp DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE ar_preservation_check (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  task_id BIGINT NOT NULL,
+  archive_id BIGINT NOT NULL,
+  archive_no varchar(64) DEFAULT NULL,
+  title varchar(255) DEFAULT NULL,
+  result varchar(16) NOT NULL,
+  dimensions_json text DEFAULT NULL,
+  fail_reason varchar(500) DEFAULT NULL,
+  checked_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE ar_integrity_inspection (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  task_no varchar(64) NOT NULL,
+  status varchar(16) DEFAULT 'DONE' NOT NULL,
+  total_count int DEFAULT 0 NOT NULL,
+  matched_count int DEFAULT 0 NOT NULL,
+  mismatched_count int DEFAULT 0 NOT NULL,
+  started_by BIGINT DEFAULT NULL,
+  started_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  finished_at timestamp DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE ar_integrity_inspection_item (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  inspection_id BIGINT NOT NULL,
+  archive_id BIGINT NOT NULL,
+  archive_no varchar(64) DEFAULT NULL,
+  title varchar(255) DEFAULT NULL,
+  result varchar(16) NOT NULL,
+  stored_hash varchar(128) DEFAULT NULL,
+  actual_hash varchar(128) DEFAULT NULL,
+  detail varchar(500) DEFAULT NULL,
+  checked_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id)
+);
+-- <<< END SOURCE: V2.5.0_KingbaseES_preservation_integrity_once.sql
+
+-- >>> BEGIN SOURCE: V2.6.0_KingbaseES_receipts_once.sql
+-- =============================================================================
+-- 第二轮功能完善 · R01 档案接收移交清单（KingbaseES 一次性脚本）
+-- =============================================================================
+
+CREATE TABLE ar_archive_receipt (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  receipt_no varchar(64) NOT NULL,
+  from_party varchar(200) NOT NULL,
+  to_party varchar(200) NOT NULL,
+  receipt_date date NOT NULL,
+  status varchar(16) DEFAULT 'DRAFT' NOT NULL,
+  item_count int DEFAULT 0 NOT NULL,
+  volume_count int DEFAULT 0 NOT NULL,
+  remark varchar(500) DEFAULT NULL,
+  created_by BIGINT DEFAULT NULL,
+  created_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  confirmed_by BIGINT DEFAULT NULL,
+  confirmed_at timestamp DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE ar_archive_receipt_item (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  receipt_id BIGINT NOT NULL,
+  seq_no int NOT NULL,
+  archive_id BIGINT DEFAULT NULL,
+  archive_no varchar(64) DEFAULT NULL,
+  title varchar(255) DEFAULT NULL,
+  archive_type varchar(32) DEFAULT NULL,
+  archive_year int DEFAULT NULL,
+  volume_count int DEFAULT 1 NOT NULL,
+  page_count int DEFAULT NULL,
+  box_no varchar(64) DEFAULT NULL,
+  shelf_code varchar(64) DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+-- <<< END SOURCE: V2.6.0_KingbaseES_receipts_once.sql
+
+-- >>> BEGIN SOURCE: V2.7.0_KingbaseES_search_index_enhance_once.sql
+-- =============================================================================
+-- 检索索引增强（KingbaseES 一次性脚本）
+-- 卷级目录要素 + 卷级元数据著录值入库，件文本补件级档号；补 destroy_date 索引。
+-- 首次升级执行一次；索引与索引行均幂等，可重复执行。
+-- =============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_t_tenant_destroy_date ON op_archive (tenant_id, destroy_date);
+
+INSERT INTO ar_archive_search
+    (tenant_id, archive_id, source_type, source_id, search_text, created_at)
+SELECT tenant_id, id, 'ARCHIVE', id,
+       trim(concat_ws(' ', NULLIF(trim(archive_no), ''), NULLIF(trim(archive_code), ''),
+                      NULLIF(trim(ref_no), ''), NULLIF(trim(title), ''),
+                      NULLIF(trim(related_ids), ''))),
+       CURRENT_TIMESTAMP
+FROM op_archive
+WHERE del_flag = 0
+ON CONFLICT (tenant_id, source_type, source_id, archive_id)
+DO UPDATE SET search_text = EXCLUDED.search_text, created_at = EXCLUDED.created_at;
+
+INSERT INTO ar_archive_search
+    (tenant_id, archive_id, source_type, source_id, search_text, created_at)
+SELECT tenant_id, archive_id, 'METADATA', archive_id,
+       string_agg(NULLIF(trim(field_value), ''), ' ' ORDER BY sort_no),
+       CURRENT_TIMESTAMP
+FROM ar_archive_metadata
+WHERE del_flag = 0
+GROUP BY tenant_id, archive_id
+HAVING max(NULLIF(trim(field_value), '')) IS NOT NULL
+ON CONFLICT (tenant_id, source_type, source_id, archive_id)
+DO UPDATE SET search_text = EXCLUDED.search_text, created_at = EXCLUDED.created_at;
+
+INSERT INTO ar_archive_search
+    (tenant_id, archive_id, source_type, source_id, search_text, created_at)
+SELECT tenant_id, archive_id, 'ITEM', id,
+       trim(concat_ws(' ', NULLIF(trim(title), ''), NULLIF(trim(voucher_no), ''),
+                      NULLIF(trim(bill_no), ''), NULLIF(trim(archive_no), ''),
+                      NULLIF(trim(remark), ''))),
+       CURRENT_TIMESTAMP
+FROM op_archive_item
+WHERE del_flag = 0
+ON CONFLICT (tenant_id, source_type, source_id, archive_id)
+DO UPDATE SET search_text = EXCLUDED.search_text, created_at = EXCLUDED.created_at;
+-- <<< END SOURCE: V2.7.0_KingbaseES_search_index_enhance_once.sql
+
+-- >>> BEGIN SOURCE: V2.8.0_KingbaseES_archive_carrier_once.sql
+-- =============================================================================
+-- V2.8.0 会计档案载体件（KingbaseES 一次性脚本）
+--
+-- 设计文档：docs/载体件模型方案-20261212.md
+-- 与 MySQL 版 sql/V2.8.0_archive_carrier.sql 语义一致：
+--   卷级 op_archive.carrier_type 仍表示“原件载体”，box_id 只镜像 PAPER/ORIGINAL；
+--   电子卷历史装盒记录迁移为 PAPER/PRINT_COPY，不删除 ar_boxing 留痕。
+-- =============================================================================
+
+CREATE TABLE op_archive_carrier (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  archive_id BIGINT NOT NULL,
+  carrier_type varchar(16) NOT NULL,
+  carrier_role varchar(24) NOT NULL,
+  box_id BIGINT DEFAULT NULL,
+  storage_system varchar(128) DEFAULT NULL,
+  storage_path varchar(512) DEFAULT NULL,
+  backup_media_no varchar(128) DEFAULT NULL,
+  backup_cycle varchar(64) DEFAULT NULL,
+  linked_carrier_id BIGINT DEFAULT NULL,
+  status varchar(24) DEFAULT 'ACTIVE' NOT NULL,
+  remark varchar(500) DEFAULT NULL,
+  create_by BIGINT DEFAULT NULL,
+  create_time timestamp DEFAULT CURRENT_TIMESTAMP,
+  update_time timestamp DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX uk_op_archive_carrier_role
+  ON op_archive_carrier (tenant_id, archive_id, carrier_type, carrier_role);
+
+CREATE INDEX idx_op_archive_carrier_archive
+  ON op_archive_carrier (tenant_id, archive_id);
+
+CREATE INDEX idx_op_archive_carrier_box
+  ON op_archive_carrier (tenant_id, box_id);
+
+-- 1. 纸质卷：回填 PAPER / ORIGINAL（盒位取卷级镜像）
+INSERT INTO op_archive_carrier
+  (tenant_id, archive_id, carrier_type, carrier_role, box_id, status, create_time, update_time)
+SELECT a.tenant_id, a.id, 'PAPER', 'ORIGINAL', a.box_id, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+  FROM op_archive a
+ WHERE a.del_flag = 0
+   AND a.carrier_type = 'PAPER'
+   AND NOT EXISTS (
+     SELECT 1 FROM op_archive_carrier c
+      WHERE c.tenant_id = a.tenant_id
+        AND c.archive_id = a.id
+        AND c.carrier_type = 'PAPER'
+        AND c.carrier_role = 'ORIGINAL');
+
+-- 2. 电子卷：回填 ELECTRONIC / ORIGINAL
+INSERT INTO op_archive_carrier
+  (tenant_id, archive_id, carrier_type, carrier_role, storage_system, status, create_time, update_time)
+SELECT a.tenant_id, a.id, 'ELECTRONIC', 'ORIGINAL', '本系统电子档案库', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+  FROM op_archive a
+ WHERE a.del_flag = 0
+   AND a.carrier_type = 'ELECTRONIC'
+   AND NOT EXISTS (
+     SELECT 1 FROM op_archive_carrier c
+      WHERE c.tenant_id = a.tenant_id
+        AND c.archive_id = a.id
+        AND c.carrier_type = 'ELECTRONIC'
+        AND c.carrier_role = 'ORIGINAL');
+
+-- 3. 历史“电子卷 + 装盒”数据：迁移为纸质副本载体件
+INSERT INTO op_archive_carrier
+  (tenant_id, archive_id, carrier_type, carrier_role, box_id, status, remark, create_time, update_time)
+SELECT a.tenant_id, a.id, 'PAPER', 'PRINT_COPY', a.box_id, 'ACTIVE',
+       '历史装盒记录迁移：请核实是否存在纸质副本，不存在可撤销',
+       CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+  FROM op_archive a
+ WHERE a.del_flag = 0
+   AND a.carrier_type = 'ELECTRONIC'
+   AND a.box_id IS NOT NULL
+   AND NOT EXISTS (
+     SELECT 1 FROM op_archive_carrier c
+      WHERE c.tenant_id = a.tenant_id
+        AND c.archive_id = a.id
+        AND c.carrier_type = 'PAPER'
+        AND c.carrier_role = 'PRINT_COPY');
+
+-- 回填副本与电子原件的关联
+UPDATE op_archive_carrier pc
+   SET linked_carrier_id = (
+     SELECT oc.id FROM op_archive_carrier oc
+      WHERE oc.tenant_id = pc.tenant_id
+        AND oc.archive_id = pc.archive_id
+        AND oc.carrier_type = 'ELECTRONIC'
+        AND oc.carrier_role = 'ORIGINAL')
+ WHERE pc.carrier_type = 'PAPER'
+   AND pc.carrier_role = 'PRINT_COPY'
+   AND pc.linked_carrier_id IS NULL
+   AND EXISTS (
+     SELECT 1 FROM op_archive_carrier oc
+      WHERE oc.tenant_id = pc.tenant_id
+        AND oc.archive_id = pc.archive_id
+        AND oc.carrier_type = 'ELECTRONIC'
+        AND oc.carrier_role = 'ORIGINAL');
+
+UPDATE op_archive
+   SET box_id = NULL
+ WHERE del_flag = 0
+   AND carrier_type = 'ELECTRONIC'
+   AND box_id IS NOT NULL;
+-- <<< END SOURCE: V2.8.0_KingbaseES_archive_carrier_once.sql
+
+-- >>> BEGIN SOURCE: V2.8.0_KingbaseES_archive_type_config_once.sql
+-- =============================================================================
+-- V2.8.0 档案类型可配置化（KingbaseES 一次性脚本）
+--
+-- 与 MySQL 版 sql/V2.8.0_archive_type_config.sql 语义一致：
+--   新增 sys_archive_type，把原本硬编码在后端 ArchiveService.ARCHIVE_TYPES
+--   与前端各页面里的档案类型收口到数据库管理；11 条内置类型 builtin=1 禁删。
+--
+-- 方言口径（对齐本目录既有脚本）：
+--   id 用 GENERATED BY DEFAULT AS IDENTITY；布尔列用 SMALLINT；时间列用 timestamp；
+--   唯一键用独立 CREATE UNIQUE INDEX；注释用 COMMENT ON 语句；
+--   纯字面量 SELECT 不带 FROM（对 V1.9.8_KingbaseES_archive_seed.sql:118）。
+-- =============================================================================
+
+CREATE TABLE sys_archive_type (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  type_code varchar(32) NOT NULL,
+  label varchar(64) NOT NULL,
+  sort_order int NOT NULL DEFAULT '100',
+  enabled SMALLINT NOT NULL DEFAULT '1',
+  builtin SMALLINT NOT NULL DEFAULT '0',
+  tenant_id BIGINT NOT NULL DEFAULT '1',
+  create_time timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time timestamp DEFAULT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX uk_archive_type_code ON sys_archive_type (type_code);
+
+COMMENT ON TABLE sys_archive_type IS '档案类型配置（替代硬编码 ARCHIVE_TYPES）';
+COMMENT ON COLUMN sys_archive_type.type_code IS '类型编码（大写英文，如 BILL / VOUCHER）';
+COMMENT ON COLUMN sys_archive_type.label IS '显示名称（中文）';
+COMMENT ON COLUMN sys_archive_type.sort_order IS '排序号，越小越靠前';
+COMMENT ON COLUMN sys_archive_type.enabled IS '1=启用 0=禁用';
+COMMENT ON COLUMN sys_archive_type.builtin IS '内置类型禁删（与后端白名单同步）';
+COMMENT ON COLUMN sys_archive_type.tenant_id IS '租户ID';
+
+-- ---------------------------------------------------------------------------
+-- 初始数据：从后端 ArchiveService.ARCHIVE_TYPES 白名单同步
+-- 幂等：INSERT ... WHERE NOT EXISTS，可重复执行；只增行，不改写既有行。
+-- ---------------------------------------------------------------------------
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'BILL','业务单据',10,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='BILL');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'VOUCHER','会计凭证',20,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='VOUCHER');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'EXPENSE','费用报销',30,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='EXPENSE');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'PAYMENT','付款凭证',40,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='PAYMENT');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'CONTRACT','合同',50,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='CONTRACT');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'INVOICE','发票',60,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='INVOICE');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'REPORT','报表',70,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='REPORT');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'LEDGER','会计账簿',80,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='LEDGER');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'BANK_SLIP','银行回单',90,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='BANK_SLIP');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'SUPPLIER','供应商载体',100,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='SUPPLIER');
+
+INSERT INTO sys_archive_type (type_code,label,sort_order,enabled,builtin)
+SELECT 'OTHER','其他',999,1,1
+WHERE NOT EXISTS (SELECT 1 FROM sys_archive_type WHERE type_code='OTHER');
+-- <<< END SOURCE: V2.8.0_KingbaseES_archive_type_config_once.sql
+
+-- >>> BEGIN SOURCE: V2.8.1_KingbaseES_security_officer_grants_once.sql
+-- =============================================================================
+-- 安全保密员（SECURITY_OFFICER）两条授权补登（KingbaseES 一次性脚本）
+--
+-- 背景：compliance:archive:list（档案查看）与 sys:user:update（用户编辑）
+--       这两条 SECURITY_OFFICER 授权曾只在库中手工维护、无脚本出处；
+--       现由 V2.8.1_security_officer_grants.sql 正式补登，信创线同步。
+--       按版本号幂等执行。
+--
+--       注意：sys:user:update 权限点在本线从未种子化（V2.4.0 信创脚本只做了
+--       ALTER/CREATE，没搬 RBAC 数据），所以本脚本先补权限点、再授权，
+--       避免往 sys_role_permission 写孤儿行。
+--
+-- 幂等策略：INSERT ... WHERE NOT EXISTS；本文件可重复执行。
+-- 只新增行，不删除、不改写任何既有行。
+-- =============================================================================
+
+-- 1. 权限点（取值与 MySQL V2.4.0_security_levels.sql 一致）
+INSERT INTO sys_permission (perm_code,perm_name,perm_type,sort_no,builtin,description)
+SELECT 'sys:user:update','用户编辑','API',23,1,'维护用户资料与密级'
+WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code='sys:user:update');
+
+-- 2. 授权（从 sys_permission 取，权限点不存在就不会产生孤儿行）
+INSERT INTO sys_role_permission (role_code,perm_code)
+SELECT 'SECURITY_OFFICER',p.perm_code FROM sys_permission p
+WHERE p.perm_code IN ('compliance:archive:list','sys:user:update')
+AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_code='SECURITY_OFFICER' AND rp.perm_code=p.perm_code);
+-- <<< END SOURCE: V2.8.1_KingbaseES_security_officer_grants_once.sql
+
+-- >>> BEGIN SOURCE: V2.9.0_KingbaseES_logistics_once.sql
+-- =============================================================================
+-- 第二阶段 · 实物物流闭环（KingbaseES 一次性脚本）
+-- =============================================================================
+
+CREATE TABLE ar_logistics (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  logistics_no varchar(64) NOT NULL,
+  biz_type varchar(16) DEFAULT 'BORROW' NOT NULL,
+  biz_id BIGINT DEFAULT NULL,
+  archive_id BIGINT NOT NULL,
+  archive_no varchar(64) DEFAULT NULL,
+  carrier varchar(32) DEFAULT 'OTHER' NOT NULL,
+  waybill_no varchar(64) DEFAULT NULL,
+  sender varchar(100) NOT NULL,
+  receiver varchar(100) NOT NULL,
+  from_location varchar(255) DEFAULT NULL,
+  to_location varchar(255) DEFAULT NULL,
+  status varchar(16) DEFAULT 'CREATED' NOT NULL,
+  signer varchar(100) DEFAULT NULL,
+  signed_at timestamp DEFAULT NULL,
+  trace_json text DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  created_by BIGINT DEFAULT NULL,
+  created_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_tenant_logistics_no UNIQUE (tenant_id, logistics_no)
+);
+CREATE INDEX idx_logistics_tenant_status ON ar_logistics (tenant_id, status);
+CREATE INDEX idx_logistics_tenant_waybill ON ar_logistics (tenant_id, waybill_no);
+CREATE INDEX idx_logistics_tenant_archive ON ar_logistics (tenant_id, archive_id);
+
+INSERT INTO sys_menu (menu_code, menu_name, parent_code, path, icon, sort_no)
+SELECT 'archiveLogistics', '实物物流', 'ROOT', '/logistics', 'fa-truck', 75
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code = 'archiveLogistics');
+
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ADMIN', 'archiveLogistics'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ADMIN' AND menu_code = 'archiveLogistics');
+
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ARCHIVE_CLERK', 'archiveLogistics'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ARCHIVE_CLERK' AND menu_code = 'archiveLogistics');
+-- <<< END SOURCE: V2.9.0_KingbaseES_logistics_once.sql
+
+-- >>> BEGIN SOURCE: V2.9.1_KingbaseES_recycle_bin_once.sql
+-- =============================================================================
+-- 第三阶段 · 附件回收站（KingbaseES 一次性脚本）
+-- =============================================================================
+
+ALTER TABLE archive_attachment ADD del_flag int DEFAULT 0 NOT NULL;
+ALTER TABLE archive_attachment ADD deleted_at timestamp DEFAULT NULL;
+
+INSERT INTO sys_menu (menu_code, menu_name, parent_code, path, icon, sort_no)
+SELECT 'archiveRecycle', '回收站', 'ROOT', '/recycle', 'fa-recycle', 76
+WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_code = 'archiveRecycle');
+
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ADMIN', 'archiveRecycle'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ADMIN' AND menu_code = 'archiveRecycle');
+
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ARCHIVE_CLERK', 'archiveRecycle'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ARCHIVE_CLERK' AND menu_code = 'archiveRecycle');
+-- <<< END SOURCE: V2.9.1_KingbaseES_recycle_bin_once.sql
+
+-- >>> BEGIN SOURCE: V2.9.2_KingbaseES_archive_approval_once.sql
+-- =============================================================================
+-- V2.9.2 · 本机归档审批（人大金仓 KingbaseES 一次性脚本）
+--
+-- 与 MySQL 版 V2.9.2_archive_approval.sql 同构：建审批单表、补权限点与授权、
+-- 回填在途卷。列名 source_type 避用各库保留字 source。
+-- 重复执行前请确认表已存在时跳过 CREATE（本脚本无 IF NOT EXISTS）。
+-- =============================================================================
+
+CREATE TABLE ar_archive_approval (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+  tenant_id BIGINT NOT NULL,
+  archive_id BIGINT NOT NULL,
+  round_no int DEFAULT 1 NOT NULL,
+  status varchar(16) DEFAULT 'PENDING' NOT NULL,
+  applicant_id BIGINT DEFAULT NULL,
+  approver_id BIGINT DEFAULT NULL,
+  approver_name varchar(64) DEFAULT NULL,
+  decided_at timestamp DEFAULT NULL,
+  remark varchar(500) DEFAULT NULL,
+  source_type varchar(16) DEFAULT 'LOCAL' NOT NULL,
+  proc_inst_id varchar(64) DEFAULT NULL,
+  create_time timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  update_time timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_archive_round UNIQUE (archive_id, round_no)
+);
+CREATE INDEX idx_approval_tenant_status ON ar_archive_approval (tenant_id, status);
+CREATE INDEX idx_approval_tenant_archive ON ar_archive_approval (tenant_id, archive_id);
+
+INSERT INTO sys_permission (perm_code, perm_name, perm_type, sort_no, builtin, description)
+SELECT 'compliance:archive:approve', '归档审批', 'API', 45, 1, '审批归档申请：通过即定稿归档，驳回退回待归档'
+WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE perm_code = 'compliance:archive:approve');
+
+INSERT INTO sys_role_permission (role_code, perm_code)
+SELECT 'ADMIN', 'compliance:archive:approve'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_permission WHERE role_code = 'ADMIN' AND perm_code = 'compliance:archive:approve');
+
+INSERT INTO sys_role_permission (role_code, perm_code)
+SELECT 'ARC_T_FLOW_APPROVER', 'compliance:archive:approve'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_permission WHERE role_code = 'ARC_T_FLOW_APPROVER' AND perm_code = 'compliance:archive:approve');
+
+INSERT INTO sys_role_permission (role_code, perm_code)
+SELECT 'ARC_T_FLOW_APPROVER', 'compliance:archive:list'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_permission WHERE role_code = 'ARC_T_FLOW_APPROVER' AND perm_code = 'compliance:archive:list');
+
+INSERT INTO sys_role_menu (role_code, menu_code)
+SELECT 'ARC_T_FLOW_APPROVER', 'archiveFiling'
+WHERE NOT EXISTS (SELECT 1 FROM sys_role_menu WHERE role_code = 'ARC_T_FLOW_APPROVER' AND menu_code = 'archiveFiling');
+
+INSERT INTO ar_archive_approval
+  (tenant_id, archive_id, round_no, status, applicant_id, source_type, create_time)
+SELECT a.tenant_id, a.id, 1, 'PENDING', a.filing_user_id, 'LOCAL',
+       COALESCE(a.filing_time, a.create_time, CURRENT_TIMESTAMP)
+FROM op_archive a
+WHERE a.archive_status = 'ARCHIVING'
+  AND a.del_flag = 0
+  AND NOT EXISTS (SELECT 1 FROM ar_archive_approval x WHERE x.archive_id = a.id);
+-- <<< END SOURCE: V2.9.2_KingbaseES_archive_approval_once.sql

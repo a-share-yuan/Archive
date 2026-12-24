@@ -11,8 +11,8 @@
 
 1. 后端编译与单测通过：`cd archive-server && mvn -B -ntp clean verify`。
 2. 前端安装与构建通过：`cd archive-web && npm ci --no-audit --no-fund && npm run build`。
-3. 涉及数据库结构变更时，在 `sql/` 下新增按版本号升序命名的幂等脚本；MySQL 与信创库分别提供对应脚本。
-4. 变更菜单或权限点时，同步更新 `sql/V1.2.0_rbac.sql` 之后的增量种子脚本与相关文档。
+3. 涉及数据库结构变更时，在 `sql/V1.0.0_archive_full.sql` 及 `sql/信创/V1.9.8_*_archive_full.sql` 末尾按版本号升序追加幂等段落（保留 `-- >>> BEGIN SOURCE` / `-- <<< END SOURCE` 分段标记），MySQL 与信创库分别维护。
+4. 变更菜单或权限点时，同步更新合并脚本中的种子段落与相关文档。
 5. 检查对外文本用词，直接陈述做法与功能。
 
 ## 提交规范

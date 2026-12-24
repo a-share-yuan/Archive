@@ -15,7 +15,7 @@ import lombok.Data;
 /**
  * 实物交接台账（借阅/归还/转移统一）.
  *
- * <p>由 V1.1.0_lifecycle.sql 建立，字段与 DDL 逐字对齐。
+ * <p>由 sql/V1.0.0_archive_full.sql 的 V1.1.0_lifecycle 段建立，字段与 DDL 逐字对齐。
  * 生命周期融合设计见 docs/归档生命周期融合设计.md。
  */
 @Data

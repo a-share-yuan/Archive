@@ -16,7 +16,7 @@
 |---|---|
 | `archive-server` | 后端服务：Spring Boot 4.1.0 / JDK 26 / MyBatis-Plus 3.5.15，端口 8096 |
 | `archive-web` | 前端工程：Vue 3 / Vite 6 / Element Plus，开发端口由 `vite.config.js` 指定 |
-| `sql` | MySQL 建库与增量脚本 35 支；`sql/信创` 为达梦 DM8、人大金仓 KingbaseES 脚本 30 支 |
+| `sql` | MySQL 全量建库与增量脚本 1 支（`V1.0.0_archive_full.sql`）；`sql/信创` 为达梦 DM8、人大金仓 KingbaseES 全量脚本各 1 支 |
 | `scripts` | 数据库与档案文件备份、恢复演练脚本 |
 | `tools` | 开放接口签名生成器与入站推送示例 |
 | `docs` | 系统介绍、功能说明书、使用手册、部署运维等配套文档 |
@@ -72,12 +72,12 @@
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS fssc_archive DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_general_ci"
-for f in sql/V*.sql; do mysql -u root -p --default-character-set=utf8mb4 fssc_archive < "$f"; done
+mysql -u root -p --default-character-set=utf8mb4 fssc_archive < sql/V1.0.0_archive_full.sql
 ```
 
-信创目标库不执行上述 MySQL 脚本，改执行 `sql/信创/` 下对应的建表、种子与一次性增量脚本，并设置 `ARCHIVE_DB_TYPE=dm` 或 `kingbase`。
+信创目标库不执行上述 MySQL 脚本，改执行 `sql/信创/V1.9.8_DM8_archive_full.sql` 或 `sql/信创/V1.9.8_KingbaseES_archive_full.sql`，并设置 `ARCHIVE_DB_TYPE=dm` 或 `kingbase`。
 
-脚本内部存在前后依赖（例如审计触发器依赖基线表），必须按版本号升序执行。首个管理员账号需手工插入，种子脚本不含任何账号与口令散列：
+每个方言的全量脚本已按版本号升序合并，内部以 `-- >>> BEGIN SOURCE: <原脚本名>` 标记分段，可追溯各版本增量。首个管理员账号需手工插入，种子脚本不含任何账号与口令散列：
 
 ```bash
 htpasswd -bnBC 10 "" "<初始口令>"
